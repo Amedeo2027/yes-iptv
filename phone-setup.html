@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>yes — إضافة قائمة من الموبايل</title>
+<style>
+body{margin:0;background:#08090d;color:#f3f5fa;font-family:Tahoma,Arial,sans-serif;padding:24px}
+.wrap{max-width:480px;margin:0 auto}
+h1{text-align:center;font-size:34px;margin:10px 0 4px}
+h1 .f{color:#ff7a18}
+p.sub{text-align:center;color:#8c92a8;margin:0 0 22px}
+.tabs{display:flex;gap:10px;margin-bottom:18px}
+.tabs button{flex:1;padding:14px;border:0;border-radius:12px;background:#1a1d28;color:#f3f5fa;font-size:17px;font-weight:bold}
+.tabs button.on{background:#ff7a18;color:#111}
+label{display:block;margin:14px 0 6px;color:#c9cede;font-size:15px}
+input{width:100%;box-sizing:border-box;padding:14px;border:1px solid #262a38;border-radius:12px;background:#14161f;color:#fff;font-size:17px}
+input.ltr{direction:ltr;text-align:left}
+#send{width:100%;margin-top:24px;padding:16px;border:0;border-radius:12px;background:linear-gradient(90deg,#ff7a18,#ff3d00);color:#fff;font-size:19px;font-weight:bold}
+#msg{text-align:center;margin-top:16px;font-size:16px;min-height:24px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>YES <span class="f">🔥</span></h1>
+<p class="sub">أدخل بيانات القائمة وستصل إلى التلفزيون مباشرة</p>
+<div class="tabs">
+<button id="tab-x" class="on" type="button">كود Xtream</button>
+<button id="tab-m" type="button">رابط M3U</button>
+</div>
+<div id="form-x">
+<label>اسم القائمة (اختياري)</label><input id="x-name" type="text" placeholder="مثال: اشتراكي">
+<label>عنوان السيرفر</label><input id="x-server" class="ltr" type="text" placeholder="http://server:8080" autocomplete="off">
+<label>اسم المستخدم</label><input id="x-user" class="ltr" type="text" autocomplete="off">
+<label>كلمة المرور</label><input id="x-pass" class="ltr" type="text" autocomplete="off">
+</div>
+<div id="form-m" class="hide">
+<label>اسم القائمة (اختياري)</label><input id="m-name" type="text" placeholder="مثال: قائمتي">
+<label>رابط قائمة التشغيل M3U</label><input id="m-url" class="ltr" type="text" placeholder="http://.../playlist.m3u" autocomplete="off">
+</div>
+<button id="send" type="button">إرسال إلى التلفزيون</button>
+<div id="msg"></div>
+</div>
+<script>
+var mode='xtream';
+function $(id){return document.getElementById(id);}
+$('tab-x').onclick=function(){mode='xtream';$('tab-x').className='on';$('tab-m').className='';$('form-x').className='';$('form-m').className='hide';};
+$('tab-m').onclick=function(){mode='m3u';$('tab-m').className='on';$('tab-x').className='';$('form-m').className='';$('form-x').className='hide';};
+function session(){
+  var m=(location.hash||'').match(/t=(amdp[0-9a-f]{20})/)||location.search.match(/t=(amdp[0-9a-f]{20})/);
+  return m?m[1]:'';
+}
+$('send').onclick=function(){
+  var t=session(),msg=$('msg');
+  if(!t){msg.textContent='الرابط ناقص — امسح كود QR من التلفزيون مرة أخرى';return;}
+  var pl;
+  if(mode==='m3u'){
+    var url=$('m-url').value.trim();
+    if(!/^https?:\/\//i.test(url)){msg.textContent='أدخل رابط M3U صحيح يبدأ بـ http';return;}
+    pl={type:'m3u',name:$('m-name').value.trim(),url:url};
+  }else{
+    var server=$('x-server').value.trim(),user=$('x-user').value.trim();
+    if(!server){msg.textContent='أدخل عنوان السيرفر';return;}
+    if(!/^https?:\/\//i.test(server))server='http://'+server;
+    if(!user){msg.textContent='أدخل اسم المستخدم';return;}
+    pl={type:'xtream',name:$('x-name').value.trim(),server:server.replace(/\/+$/,''),user:user,pass:$('x-pass').value};
+  }
+  msg.textContent='جارِ الإرسال…';
+  fetch('https://amedeo-player.vercel.app/api/topic?t='+t,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(pl)})
+  .then(function(r){if(!r.ok)throw new Error(r.status);msg.textContent='✅ تم الإرسال! انظر إلى التلفزيون';})
+  .catch(function(){msg.textContent='تعذّر الإرسال — تحقق من الاتصال وحاول مرة أخرى';});
+};
+</script>
+</body>
+</html>
